@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>手机销售记账与串号管理系统 (USB直读 + 泰铢终极云端版)</title>
+    <title>手机销售记账与串号管理系统 (泰铢终极全功能云端版)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -101,25 +101,10 @@
                     <div class="text-xl font-extrabold mt-1">฿{{ totalInStockCost.toLocaleString() }}</div>
                     <div class="text-[11px] text-red-100 mt-0.5">共 {{ totalInStockCount }} 件在库</div>
                 </div>
-                <div class="bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-blue-500">
-                    <div class="text-[11px] text-gray-500">📱 手机在库成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ phoneTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-blue-600 mt-0.5">{{ phoneTotalQty }} 台</div>
-                </div>
-                <div class="bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-purple-500">
-                    <div class="text-[11px] text-gray-500">💻 电脑在库成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ computerTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-purple-600 mt-0.5">{{ computerTotalQty }} 台</div>
-                </div>
-                <div class="bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-green-500">
-                    <div class="text-[11px] text-gray-500">🔌 配件在库成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ accessoryTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-green-600 mt-0.5">{{ accessoryTotalQty }} 件</div>
-                </div>
-                <div class="bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-amber-500">
-                    <div class="text-[11px] text-gray-500">♻️ 报废机在库成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ scrapTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-amber-600 mt-0.5">{{ scrapTotalQty }} 台</div>
+                <div v-for="c in costCards" :key="c.key" :class="c.border" class="bg-white p-3.5 rounded-xl shadow-sm border-l-4">
+                    <div class="text-[11px] text-gray-500">{{ c.label }}</div>
+                    <div class="text-base font-bold mt-1">฿{{ c.cost.toLocaleString() }}</div>
+                    <div :class="c.text" class="text-[11px] mt-0.5">{{ c.qty }} {{ c.unit }}</div>
                 </div>
             </div>
 
@@ -128,7 +113,7 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 gap-2">
                     <div class="flex items-center gap-2 flex-wrap">
                         <h2 class="font-bold">➕ 添加入库 / 进货登记 (฿)</h2>
-                        <button v-if="entryType==='phone'" @click="readPhoneFromUsb" :disabled="isReadingUsb" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-lg text-xs font-bold shadow-sm transition disabled:opacity-50">
+                        <button v-if="entryType==='phone'" @click="readPhoneFromUsb" :disabled="isReadingUsb" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-lg text-xs font-bold shadow-sm disabled:opacity-50">
                             {{ isReadingUsb ? '⏳ 正在读取USB...' : '🔌 读取USB手机 (直读串号/电池)' }}
                         </button>
                     </div>
@@ -143,132 +128,51 @@
                 <!-- A. 手机表单 -->
                 <div v-if="entryType==='phone'" class="space-y-3">
                     <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">手机型号 *</label>
-                            <input v-model="newPhone.model" type="text" :placeholder="newPhone.platform==='apple'?'例：15 Pro Max':'例：小米14'" class="border p-2 rounded-lg w-full text-sm">
-                        </div>
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">系统平台</label>
-                            <select v-model="newPhone.platform" class="border p-2 rounded-lg bg-white w-full text-sm">
-                                <option value="apple">🍏 苹果 (iPhone)</option>
-                                <option value="android">🤖 安卓手机</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">数量 (台) *</label>
-                            <input v-model.number="newPhone.quantity" type="number" min="1" class="border p-2 rounded-lg w-full text-sm font-bold text-blue-600">
-                        </div>
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">📍 存放位置 (选填)</label>
-                            <select v-model="newPhone.location" class="border p-2 rounded-lg bg-white w-full text-sm font-medium text-teal-700">
-                                <option value="">不指定位置</option>
-                                <option v-for="loc in locationOptions" :key="loc" :value="loc">📍 {{ loc }}</option>
-                            </select>
-                        </div>
+                        <div><label class="text-xs text-gray-500 block mb-1">手机型号 *</label><input v-model="newPhone.model" type="text" :placeholder="newPhone.platform==='apple'?'例：15 Pro Max':'例：小米14'" class="border p-2 rounded-lg w-full text-sm"></div>
+                        <div><label class="text-xs text-gray-500 block mb-1">系统平台</label><select v-model="newPhone.platform" class="border p-2 rounded-lg bg-white w-full text-sm"><option value="apple">🍏 苹果 (iPhone)</option><option value="android">🤖 安卓手机</option></select></div>
+                        <div><label class="text-xs text-gray-500 block mb-1">数量 (台) *</label><input v-model.number="newPhone.quantity" type="number" min="1" class="border p-2 rounded-lg w-full text-sm font-bold text-blue-600"></div>
+                        <div><label class="text-xs text-gray-500 block mb-1">📍 存放位置 (选填)</label><select v-model="newPhone.location" class="border p-2 rounded-lg bg-white w-full text-sm font-medium text-teal-700"><option value="">不指定位置</option><option v-for="loc in locationOptions" :key="loc" :value="loc">📍 {{ loc }}</option></select></div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="text-xs text-gray-500 block mb-1">15位串号 IMEI *</label>
                             <div class="flex gap-1.5">
                                 <input v-model="newPhone.imei" type="text" placeholder="输入/扫码/USB直读" class="border p-2 rounded-lg flex-1 text-sm font-mono">
-                                <button @click="readPhoneFromUsb" :disabled="isReadingUsb" class="bg-indigo-600 text-white px-2.5 py-2 rounded-lg text-xs font-bold shrink-0" title="通过USB数据线直接读取iPhone串号与电池">🔌 USB</button>
+                                <button @click="readPhoneFromUsb" :disabled="isReadingUsb" class="bg-indigo-600 text-white px-2.5 py-2 rounded-lg text-xs font-bold shrink-0">🔌 USB</button>
                                 <button @click="startScan('inboundPhone')" class="bg-blue-600 text-white px-2.5 py-2 rounded-lg text-xs shrink-0">📷 扫码</button>
                             </div>
                         </div>
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">收购人 *</label>
-                            <input v-model="newPhone.buyer" type="text" class="border p-2 rounded-lg w-full text-sm">
-                        </div>
-                        <div>
-                            <label class="text-xs text-gray-500 block mb-1">入库日期</label>
-                            <input v-model="newPhone.indate" type="date" class="border p-2 rounded-lg bg-white w-full text-sm">
-                        </div>
+                        <div><label class="text-xs text-gray-500 block mb-1">收购人 *</label><input v-model="newPhone.buyer" type="text" class="border p-2 rounded-lg w-full text-sm"></div>
+                        <div><label class="text-xs text-gray-500 block mb-1">入库日期</label><input v-model="newPhone.indate" type="date" class="border p-2 rounded-lg bg-white w-full text-sm"></div>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 p-2.5 rounded-lg border">
                         <div><label class="text-xs text-gray-600 font-bold block mb-1">🔒 单台进货成本 (฿) *</label><input v-model.number="newPhone.cost" type="number" class="border p-2 rounded-lg w-full text-sm bg-white"></div>
                         <div><label class="text-xs text-purple-700 font-bold block mb-1">🤝 单台同行价 (฿)</label><input v-model.number="newPhone.peerprice" type="number" class="border border-purple-300 p-2 rounded-lg w-full text-sm bg-white font-bold text-purple-700"></div>
                         <div><label class="text-xs text-blue-600 font-bold block mb-1">🏷️ 单台零售价 (฿)</label><input v-model.number="newPhone.price" type="number" class="border border-blue-200 p-2 rounded-lg w-full text-sm bg-white font-bold text-blue-600"></div>
                     </div>
-                    <div>
-                        <label class="text-xs text-gray-500 block mb-1">手机备注说明 (选填)</label>
-                        <input v-model="newPhone.remark" type="text" placeholder="带原盒、送壳膜、电池循环次数等..." class="border p-2 rounded-lg w-full text-sm bg-yellow-50/30">
-                    </div>
+                    <div><label class="text-xs text-gray-500 block mb-1">手机备注说明 (选填)</label><input v-model="newPhone.remark" type="text" placeholder="带原盒、送壳膜、电池循环次数等..." class="border p-2 rounded-lg w-full text-sm bg-yellow-50/30"></div>
 
                     <div class="p-3 bg-blue-50/40 rounded-lg space-y-3 border border-blue-100">
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">🎨 颜色</label>
-                                <select v-model="newPhone.color" class="border p-2 rounded-lg w-full bg-white text-sm font-medium text-blue-700">
-                                    <option v-for="c in colorOptions" :key="c" :value="c">{{ c }}</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">外观成色</label>
-                                <select v-model="newPhone.appearance" class="border p-2 rounded-lg w-full bg-white text-sm">
-                                    <option value="完美无瑕疵">完美无瑕疵</option>
-                                    <option value="小划痕/掉漆">小划痕/掉漆</option>
-                                    <option value="明显磕碰">明显磕碰</option>
-                                    <option value="机身弯曲">机身弯曲</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">屏幕成色</label>
-                                <select v-model="newPhone.screencondition" class="border p-2 rounded-lg w-full bg-white text-sm">
-                                    <option value="屏幕无划痕">屏幕无划痕</option>
-                                    <option value="轻微划痕">轻微划痕</option>
-                                    <option value="严重划痕">严重划痕</option>
-                                    <option value="有漏液或者横线">有漏液或者横线</option>
-                                    <option value="无法点亮">无法点亮</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">机身内存 (ROM)</label>
-                                <select v-model="newPhone.rom" class="border p-2 rounded-lg w-full bg-white text-sm">
-                                    <option v-for="item in romOptions" :key="item" :value="item">{{ item }}</option>
-                                </select>
-                            </div>
+                            <div><label class="text-xs text-gray-500 block mb-1">🎨 颜色</label><select v-model="newPhone.color" class="border p-2 rounded-lg w-full bg-white text-sm font-medium text-blue-700"><option v-for="c in colorOptions" :key="c" :value="c">{{ c }}</option></select></div>
+                            <div><label class="text-xs text-gray-500 block mb-1">外观成色</label><select v-model="newPhone.appearance" class="border p-2 rounded-lg w-full bg-white text-sm"><option value="完美无瑕疵">完美无瑕疵</option><option value="小划痕/掉漆">小划痕/掉漆</option><option value="明显磕碰">明显磕碰</option><option value="机身弯曲">机身弯曲</option></select></div>
+                            <div><label class="text-xs text-gray-500 block mb-1">屏幕成色</label><select v-model="newPhone.screencondition" class="border p-2 rounded-lg w-full bg-white text-sm"><option value="屏幕无划痕">屏幕无划痕</option><option value="轻微划痕">轻微划痕</option><option value="严重划痕">严重划痕</option><option value="有漏液或者横线">有漏液或者横线</option><option value="无法点亮">无法点亮</option></select></div>
+                            <div><label class="text-xs text-gray-500 block mb-1">机身内存 (ROM)</label><select v-model="newPhone.rom" class="border p-2 rounded-lg w-full bg-white text-sm"><option v-for="item in romOptions" :key="item" :value="item">{{ item }}</option></select></div>
                         </div>
                         <div v-if="newPhone.platform==='apple'" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-blue-100">
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">版本归属</label>
-                                <select v-model="newPhone.region" class="border p-2 rounded-lg w-full bg-white text-sm font-bold text-blue-600">
-                                    <option v-for="item in ['泰版', '国行', '美版', '欧版', '日版', '韩版', '亚太版', '其他版本']" :value="item">{{ item }}</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">电池效率 (%)</label>
-                                <input v-model.number="newPhone.batteryhealth" type="number" class="border p-2 rounded-lg w-full text-sm bg-white">
-                            </div>
+                            <div><label class="text-xs text-gray-500 block mb-1">版本归属</label><select v-model="newPhone.region" class="border p-2 rounded-lg w-full bg-white text-sm font-bold text-blue-600"><option v-for="item in ['泰版','国行','美版','欧版','日版','韩版','亚太版','其他版本']" :value="item">{{ item }}</option></select></div>
+                            <div><label class="text-xs text-gray-500 block mb-1">电池效率 (%)</label><input v-model.number="newPhone.batteryhealth" type="number" class="border p-2 rounded-lg w-full text-sm bg-white"></div>
                             <div>
                                 <label class="text-xs text-gray-500 block mb-1">电池/屏幕弹窗</label>
                                 <div class="flex gap-1">
-                                    <select v-model="newPhone.batterypopuphas" @change="onBatteryPopupChange" class="border p-2 rounded-lg w-1/2 bg-white text-xs">
-                                        <option value="无">电池无弹窗</option>
-                                        <option value="维修">电池维修</option>
-                                        <option value="正品">电池正品</option>
-                                        <option value="有">未知电池</option>
-                                    </select>
-                                    <select v-model="newPhone.screenpopuphas" class="border p-2 rounded-lg w-1/2 bg-white text-xs">
-                                        <option value="无">屏幕无弹窗</option>
-                                        <option value="有">屏幕有弹窗</option>
-                                    </select>
+                                    <select v-model="newPhone.batterypopuphas" @change="onBatteryPopupChange" class="border p-2 rounded-lg w-1/2 bg-white text-xs"><option value="无">电池无弹窗</option><option value="维修">电池维修</option><option value="正品">电池正品</option><option value="有">未知电池</option></select>
+                                    <select v-model="newPhone.screenpopuphas" class="border p-2 rounded-lg w-1/2 bg-white text-xs"><option value="无">屏幕无弹窗</option><option value="有">屏幕有弹窗</option></select>
                                 </div>
                             </div>
                         </div>
                         <div v-else class="grid grid-cols-2 gap-3 pt-2 border-t border-blue-100">
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">运行内存 (RAM)</label>
-                                <select v-model="newPhone.ram" class="border p-2 rounded-lg w-full bg-white text-sm">
-                                    <option v-for="item in ramOptions" :key="item" :value="item">{{ item }}</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="text-xs text-gray-500 block mb-1">内存扩展</label>
-                                <select v-model="newPhone.expandable" class="border p-2 rounded-lg w-full bg-white text-sm">
-                                    <option value="支持">支持扩展卡</option>
-                                    <option value="不支持">不支持扩展</option>
-                                </select>
-                            </div>
+                            <div><label class="text-xs text-gray-500 block mb-1">运行内存 (RAM)</label><select v-model="newPhone.ram" class="border p-2 rounded-lg w-full bg-white text-sm"><option v-for="item in ramOptions" :key="item" :value="item">{{ item }}</option></select></div>
+                            <div><label class="text-xs text-gray-500 block mb-1">内存扩展</label><select v-model="newPhone.expandable" class="border p-2 rounded-lg w-full bg-white text-sm"><option value="支持">支持扩展卡</option><option value="不支持">不支持扩展</option></select></div>
                         </div>
                     </div>
                 </div>
@@ -497,25 +401,10 @@
                     <div class="text-xl font-extrabold mt-1">฿{{ totalInStockCost.toLocaleString() }}</div>
                     <div class="text-[11px] text-red-100 mt-0.5">共 {{ totalInStockCount }} 件</div>
                 </div>
-                <div @click="detailSubTab='phone'" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-blue-500">
-                    <div class="text-[11px] text-gray-500">📱 手机成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ phoneTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-blue-600 mt-0.5">{{ phoneTotalQty }} 台</div>
-                </div>
-                <div @click="detailSubTab='computer'" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-purple-500">
-                    <div class="text-[11px] text-gray-500">💻 电脑成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ computerTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-purple-600 mt-0.5">{{ computerTotalQty }} 台</div>
-                </div>
-                <div @click="detailSubTab='accessory'" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-green-500">
-                    <div class="text-[11px] text-gray-500">🔌 配件成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ accessoryTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-green-600 mt-0.5">{{ accessoryTotalQty }} 件</div>
-                </div>
-                <div @click="detailSubTab='scrap'" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border-l-4 border-amber-500">
-                    <div class="text-[11px] text-gray-500">♻️ 报废机成本</div>
-                    <div class="text-base font-bold mt-1">฿{{ scrapTotalCost.toLocaleString() }}</div>
-                    <div class="text-[11px] text-amber-600 mt-0.5">{{ scrapTotalQty }} 台</div>
+                <div v-for="c in costCards" :key="c.key" @click="detailSubTab=c.key" :class="c.border" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border-l-4">
+                    <div class="text-[11px] text-gray-500">{{ c.label }}</div>
+                    <div class="text-base font-bold mt-1">฿{{ c.cost.toLocaleString() }}</div>
+                    <div :class="c.text" class="text-[11px] mt-0.5">{{ c.qty }} {{ c.unit }}</div>
                 </div>
             </div>
 
@@ -564,7 +453,6 @@
                 <textarea readonly :value="generatedExportText" rows="8" class="w-full bg-gray-950/90 text-green-300 font-mono text-xs p-3.5 rounded-xl border border-indigo-700 focus:outline-none"></textarea>
             </div>
 
-            <!-- 分类详细库存 -->
             <div class="bg-white p-4 rounded-xl shadow-sm space-y-4">
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                     <h2 class="font-bold text-blue-600">📂 分类详细库存盘点</h2>
@@ -1007,4 +895,642 @@
         </div>
 
         <!-- ⚡ 批量出库弹窗 -->
-        <div v-if="showBatchModal" class="fixed inset-0 bg-black/50 flex items
+        <div v-if="showBatchModal" class="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+            <div class="bg-white p-6 rounded-2xl max-w-xl w-full space-y-4 shadow-xl">
+                <h3 class="font-bold text-lg text-blue-600 border-b pb-2">⚡ 批量一键出库结算 (฿)</h3>
+                <div class="grid grid-cols-3 gap-3">
+                    <div><label class="text-xs text-gray-500">出库日期 *</label><input v-model="batchForm.date" type="date" class="border p-2 rounded-lg w-full text-xs"></div>
+                    <div><label class="text-xs text-gray-500">👤 出货人 *</label><input v-model="batchForm.seller" type="text" class="border p-2 rounded-lg w-full text-xs font-bold text-indigo-600"></div>
+                    <div><label class="text-xs text-gray-500">客户名称</label><input v-model="batchForm.customer" type="text" class="border p-2 rounded-lg w-full text-xs"></div>
+                </div>
+                <div class="max-h-60 overflow-y-auto space-y-2 border-t border-b py-2">
+                    <div v-for="item in selectedInventoryItems" :key="item.id" class="p-2 bg-gray-50 rounded-lg text-xs flex justify-between items-center border">
+                        <div><strong>{{ item.model }}</strong> (成本:฿{{ Number(item.cost)*Number(item.quantity||1) }})</div>
+                        <input v-model.number="item.batchActualPrice" type="number" class="border p-1.5 rounded w-28 text-sm font-bold text-blue-600 text-center bg-white">
+                    </div>
+                </div>
+                <div class="p-3 bg-green-50 rounded-xl flex justify-between text-xs font-bold"><span>总销售额：฿{{ batchTotalSales }}</span><span class="text-green-600 text-base">预计总毛利：+฿{{ batchTotalProfit }}</span></div>
+                <div class="flex gap-2"><button @click="confirmBatchSell" class="flex-1 bg-green-600 text-white py-2.5 rounded-lg text-sm font-bold">确认批量出库</button><button @click="showBatchModal=false" class="bg-gray-300 px-5 rounded-lg text-sm">取消</button></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp, ref, computed, watch, nextTick, onMounted } = Vue;
+
+createApp({
+  setup() {
+    const isLoggedIn = ref(localStorage.getItem('phone_sys_logged')==='true');
+    const currentUser = ref(localStorage.getItem('phone_sys_user')||'yilin');
+    const authMode = ref('login');
+    const currentTime = ref('');
+    const todayStr = new Date().toISOString().slice(0,10);
+    const currentMonthStr = todayStr.slice(0,7);
+    const nextWeekStr = new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+
+    const loginForm = ref({ username:'', password:'' });
+    const registerForm = ref({ username:'', password:'', inviteCode:'' });
+    const ADMIN_USER='yilin', ADMIN_PASS='970906', INVITE_CODE='960421';
+
+    const SUPABASE_URL = 'https://egnaslggwblcvzwtztfq.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_tvPr8B53SGg88TrwLfCvGA_6aQ3rmMq';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const systemUserList = ref([]);
+    const expandedLoginUser = ref('');
+    const isCurrentAdmin = computed(()=>currentUser.value==='yilin' || !!(systemUserList.value.find(i=>i.username===currentUser.value)?.is_admin));
+    const toggleUserLoginHistory = (u)=>{ expandedLoginUser.value = expandedLoginUser.value===u ? '' : u; };
+
+    const recordUserLoginTime = async (uname)=>{
+      const nowStr = new Date().toLocaleString('zh-CN',{hour12:false});
+      const logs = JSON.parse(localStorage.getItem('phone_sys_login_logs')||'{}');
+      logs[uname] = [nowStr, ...(Array.isArray(logs[uname])?logs[uname]:[])].slice(0,5);
+      localStorage.setItem('phone_sys_login_logs', JSON.stringify(logs));
+      try{
+        const {data} = await supabaseClient.from('system_users').select('login_history').eq('username',uname);
+        if(data?.length) await supabaseClient.from('system_users').update({ login_history:[nowStr,...(data[0].login_history||[])].slice(0,5) }).eq('username',uname);
+      }catch(e){}
+    };
+
+    const fetchSystemUsers = async ()=>{
+      const map = new Map();
+      const logs = JSON.parse(localStorage.getItem('phone_sys_login_logs')||'{}');
+      const meta = JSON.parse(localStorage.getItem('phone_sys_users_meta')||'[]');
+      map.set('yilin', { username:'yilin', is_admin:true, login_history:logs['yilin']||[] });
+      const localUsers = JSON.parse(localStorage.getItem('phone_sys_users')||'{}');
+      Object.keys(localUsers).forEach(u=>{
+        const m = meta.find(x=>x.username===u);
+        map.set(u, { username:u, is_admin:!!(m&&m.is_admin), login_history:logs[u]||[] });
+      });
+      try{
+        const {data} = await supabaseClient.from('system_users').select('*');
+        if(data) data.forEach(r=>map.set(r.username, { username:r.username, is_admin:r.username==='yilin'?true:!!r.is_admin, login_history:(r.login_history?.length?r.login_history:logs[r.username]||[]).slice(0,5) }));
+      }catch(e){}
+      systemUserList.value = Array.from(map.values());
+    };
+
+    const loginSuccess = async (u)=>{
+      isLoggedIn.value = true; currentUser.value = u;
+      localStorage.setItem('phone_sys_logged','true'); localStorage.setItem('phone_sys_user',u);
+      initUserForms(u); await recordUserLoginTime(u); fetchCloudData(); fetchSystemUsers(); setupRealtimeSync();
+    };
+
+    const handleLogin = async ()=>{
+      const u=loginForm.value.username.trim(), p=loginForm.value.password.trim();
+      if(!u||!p) return alert('请输入用户名和密码！');
+      try{
+        const {data} = await supabaseClient.from('system_users').select('*').eq('username',u).eq('password',p);
+        if(data?.length) return await loginSuccess(u);
+      }catch(e){}
+      const reg = JSON.parse(localStorage.getItem('phone_sys_users')||'{}');
+      if((u===ADMIN_USER && p===ADMIN_PASS) || reg[u]===p) await loginSuccess(u);
+      else alert('用户名或密码错误！');
+    };
+
+    const handleRegister = async ()=>{
+      const u=registerForm.value.username.trim(), p=registerForm.value.password.trim(), c=registerForm.value.inviteCode.trim();
+      if(!u||!p||c!==INVITE_CODE) return alert('请完整填写且确认注册码正确！');
+      const nowStr = new Date().toLocaleString('zh-CN',{hour12:false});
+      try{ await supabaseClient.from('system_users').insert([{ username:u, password:p, is_admin:false, created_at:todayStr, login_history:[nowStr] }]); }catch(e){}
+      const reg = JSON.parse(localStorage.getItem('phone_sys_users')||'{}'); reg[u]=p;
+      localStorage.setItem('phone_sys_users', JSON.stringify(reg));
+      await loginSuccess(u);
+    };
+
+    const handleLogout = ()=>{
+      if(confirm('确定退出？')){ isLoggedIn.value=false; currentUser.value=''; localStorage.removeItem('phone_sys_logged'); localStorage.removeItem('phone_sys_user'); }
+    };
+
+    const toggleUserAdmin = async (u, setAdmin)=>{
+      if(!isCurrentAdmin.value) return alert('仅限管理员！');
+      try{ await supabaseClient.from('system_users').update({ is_admin:setAdmin }).eq('username',u.username); }catch(e){}
+      u.is_admin = setAdmin;
+      const meta = JSON.parse(localStorage.getItem('phone_sys_users_meta')||'[]');
+      const f = meta.find(x=>x.username===u.username);
+      if(f) f.is_admin=setAdmin; else meta.push({username:u.username,is_admin:setAdmin});
+      localStorage.setItem('phone_sys_users_meta', JSON.stringify(meta));
+    };
+    const deleteSystemUser = async (u)=>{
+      if(!isCurrentAdmin.value || !confirm(`删除 [${u.username}]？`)) return;
+      try{ await supabaseClient.from('system_users').delete().eq('username',u.username); }catch(e){}
+      systemUserList.value = systemUserList.value.filter(x=>x.username!==u.username);
+    };
+    const clearAllSalesHistory = async ()=>{
+      if(!isCurrentAdmin.value || !confirm('确定清空全部历史流水？') || prompt('输入密码 970906：')!=='970906') return;
+      await supabaseClient.from('sales_history').delete().gte('id',0); salesHistory.value=[];
+    };
+    const clearSingleSaleRecord = async ()=>{
+      if(!isCurrentAdmin.value || !salesHistory.value.length) return;
+      const last = salesHistory.value[0];
+      if(confirm(`撤销 [${last.model}]？`)){ await supabaseClient.from('sales_history').delete().eq('id',last.id); salesHistory.value.shift(); }
+    };
+    const deleteSaleOrderById = async (ord)=>{
+      if(!isCurrentAdmin.value || !confirm('删除此条利润？')) return;
+      await supabaseClient.from('sales_history').delete().eq('id',ord.id);
+      salesHistory.value = salesHistory.value.filter(o=>o.id!==ord.id);
+    };
+
+    // 自定义词条 (仅限管理员)
+    const loadTags = (k,def)=>{ const s=JSON.parse(localStorage.getItem(k)||'null'); return Array.isArray(s)&&s.length?s:def; };
+    const locationOptions = ref(loadTags('phone_sys_locations',['芭提雅','中国']));
+    const newLocationInput = ref('');
+    const addLocationTag = ()=>{ if(!isCurrentAdmin.value) return alert('仅限管理员！'); const v=newLocationInput.value.trim(); if(!v||locationOptions.value.includes(v)) return; locationOptions.value.push(v); localStorage.setItem('phone_sys_locations',JSON.stringify(locationOptions.value)); newLocationInput.value=''; };
+    const removeLocationTag = (l)=>{ if(!isCurrentAdmin.value) return; locationOptions.value=locationOptions.value.filter(i=>i!==l); localStorage.setItem('phone_sys_locations',JSON.stringify(locationOptions.value)); };
+
+    const colorOptions = ref(loadTags('phone_sys_colors',['黑色','白色','原色','粉色','蓝色','金色','绿色','橙色']));
+    const newColorInput = ref('');
+    const addColorTag = ()=>{ if(!isCurrentAdmin.value) return alert('仅限管理员！'); const v=newColorInput.value.trim(); if(!v||colorOptions.value.includes(v)) return; colorOptions.value.push(v); localStorage.setItem('phone_sys_colors',JSON.stringify(colorOptions.value)); newColorInput.value=''; };
+    const removeColorTag = (c)=>{ if(!isCurrentAdmin.value||colorOptions.value.length<=1) return; colorOptions.value=colorOptions.value.filter(i=>i!==c); localStorage.setItem('phone_sys_colors',JSON.stringify(colorOptions.value)); };
+
+    const romOptions = ref(loadTags('phone_sys_roms',['32G','64G','128G','256G','512G','1T']));
+    const newRomInput = ref('');
+    const addRomTag = ()=>{ if(!isCurrentAdmin.value) return alert('仅限管理员！'); let v=newRomInput.value.trim().toUpperCase(); if(!v) return; if(/^\d+$/.test(v)) v+='G'; if(!romOptions.value.includes(v)){ romOptions.value.push(v); localStorage.setItem('phone_sys_roms',JSON.stringify(romOptions.value)); } newRomInput.value=''; };
+    const removeRomTag = (r)=>{ if(!isCurrentAdmin.value||romOptions.value.length<=1) return; romOptions.value=romOptions.value.filter(i=>i!==r); localStorage.setItem('phone_sys_roms',JSON.stringify(romOptions.value)); };
+
+    const ramOptions = ref(loadTags('phone_sys_rams',['4G','6G','8G','12G','16G','24G']));
+    const newRamInput = ref('');
+    const addRamTag = ()=>{ if(!isCurrentAdmin.value) return alert('仅限管理员！'); let v=newRamInput.value.trim().toUpperCase(); if(!v) return; if(/^\d+$/.test(v)) v+='G'; if(!ramOptions.value.includes(v)){ ramOptions.value.push(v); localStorage.setItem('phone_sys_rams',JSON.stringify(ramOptions.value)); } newRamInput.value=''; };
+    const removeRamTag = (r)=>{ if(!isCurrentAdmin.value||ramOptions.value.length<=1) return; ramOptions.value=ramOptions.value.filter(i=>i!==r); localStorage.setItem('phone_sys_rams',JSON.stringify(ramOptions.value)); };
+
+    const hasValidImei = (imei)=>imei && imei!=='配件批次' && imei!=='报废机批次' && imei!=='无串号';
+    const formatShortImei = (imei)=>hasValidImei(imei)?String(imei).trim().slice(-4):'';
+
+    const currentTab = ref('inventory');
+    const detailSubTab = ref('phone');
+    const statsViewMode = ref('daily');
+    const searchQuery = ref('');
+    const statusFilter = ref('all');
+    const categoryFilter = ref('all');
+    const locationFilter = ref('all');
+    const entryType = ref('phone');
+    const selectedStatDate = ref(todayStr);
+    const selectedSummaryMonth = ref(currentMonthStr);
+
+    const exportCategory = ref('phone'), exportLocationFilter = ref('all'), exportLang = ref('zh'), exportNewSinceDate = ref(todayStr), exportShowRetail = ref(true);
+    const warningDays = ref(Number(localStorage.getItem('phone_warning_days'))||30);
+    watch(warningDays,(v)=>{ if(isCurrentAdmin.value) localStorage.setItem('phone_warning_days',v); else warningDays.value=Number(localStorage.getItem('phone_warning_days'))||30; });
+
+    const inventory = ref([]), salesHistory = ref([]), pawnList = ref([]), selectedItem = ref(null), manualOutboundImei = ref('');
+
+    const newPhone = ref({ model:'', platform:'apple', quantity:1, location:'', color:colorOptions.value[0]||'黑色', rom:'128G', ram:'8G', expandable:'不支持', region:'泰版', appearance:'完美无瑕疵', screencondition:'屏幕无划痕', screenpopuphas:'无', screenpopuptype:'国产屏', batteryhealth:100, batterypopuphas:'无', batterypopuptype:'维修', imei:'', remark:'', buyer:currentUser.value, indate:todayStr, cost:'', peerprice:'', price:'' });
+    const onBatteryPopupChange = ()=>{ if(newPhone.value.batterypopuphas==='维修') newPhone.value.batterypopuptype='维修'; else if(newPhone.value.batterypopuphas==='正品') newPhone.value.batterypopuptype='正品'; };
+    const normalizeAppleModelName = (m)=>{ const s=(m||'').trim(); if(!s) return ''; const match=s.match(/^(?:iphone|iphona|iphon|iphoe|ipone|ihpone|iphne)\s*(.*)$/i); return match?(match[1].trim()?`iPhone ${match[1].trim()}`:'iPhone'):`iPhone ${s}`; };
+
+    const newComputer = ref({ model:'', cpu:'', specs:'', quantity:1, location:'', imei:'', appearance:'外观完美', screencondition:'正常', remark:'', buyer:currentUser.value, indate:todayStr, cost:'', peerprice:'', price:'' });
+    const newAccessory = ref({ model:'', quantity:10, location:'', remark:'', buyer:currentUser.value, indate:todayStr, cost:'', peerprice:'', price:'' });
+    const newScrap = ref({ model:'', quantity:1, location:'', imei:'', remark:'', buyer:currentUser.value, indate:todayStr, cost:'', peerprice:'', price:'' });
+
+    // USB 直读 iPhone 信息
+    const isReadingUsb = ref(false);
+    const readPhoneFromUsb = async ()=>{
+      isReadingUsb.value = true;
+      try{
+        const resp = await fetch('http://127.0.0.1:8765/read');
+        const data = await resp.json();
+        if(!data.ok){ alert(data.error || '未能读取到设备信息'); return; }
+        newPhone.value.platform = 'apple';
+        newPhone.value.model = data.model || newPhone.value.model;
+        if(data.imei) newPhone.value.imei = data.imei;
+        if(data.rom && romOptions.value.includes(data.rom)) newPhone.value.rom = data.rom;
+        if(data.region) newPhone.value.region = data.region;
+        if(data.batteryhealth) newPhone.value.batteryhealth = Number(data.batteryhealth);
+        if(data.cycle_count !== null && data.cycle_count !== undefined){
+          const cycleNote = `电池循环${data.cycle_count}次`;
+          if(!newPhone.value.remark.includes('循环')) newPhone.value.remark = newPhone.value.remark ? `${newPhone.value.remark} ${cycleNote}` : cycleNote;
+        }
+        alert(`✅ USB直读成功！\n型号：${data.model}\n串号：${data.imei}\n容量：${data.rom} | 版本：${data.region}\n电池效率：${data.batteryhealth}%${data.cycle_count!==null?' (循环'+data.cycle_count+'次)':''}`);
+      }catch(e){
+        alert('连接本地 USB 读取服务失败！\n请先双击运行【启动USB服务.bat】并保持黑框开启。');
+      }finally{
+        isReadingUsb.value = false;
+      }
+    };
+
+    // 行内改位置 & 全字段编辑
+    const editingItem = ref(null);
+    const updateItemLocation = async (item)=>{ await supabaseClient.from('inventory').update({ location:item.location||'' }).eq('id',item.id); };
+    const openEditModal = (item)=>{ editingItem.value=JSON.parse(JSON.stringify(item)); if(!editingItem.value.location) editingItem.value.location=''; };
+    const saveEditedItem = async ()=>{
+      if(!editingItem.value?.model.trim()) return alert('型号不能为空！');
+      if(editingItem.value.category==='phone' && editingItem.value.platform==='apple') editingItem.value.model=normalizeAppleModelName(editingItem.value.model);
+      const qty = Math.max(0, Number(editingItem.value.quantity)||0);
+      const { error } = await supabaseClient.from('inventory').update({
+        model:editingItem.value.model.trim(), platform:editingItem.value.platform||'apple', quantity:qty, status:qty>0?'in':'sold',
+        location:(editingItem.value.location||'').trim(), color:editingItem.value.color||'', appearance:editingItem.value.appearance||'',
+        screencondition:editingItem.value.screencondition||'', screenpopuphas:editingItem.value.screenpopuphas||'无', screenpopuptype:editingItem.value.screenpopuptype||'',
+        rom:editingItem.value.rom||'', ram:editingItem.value.ram||'', region:editingItem.value.region||'',
+        batteryhealth:Number(editingItem.value.batteryhealth)||100, batterypopuphas:editingItem.value.batterypopuphas||'无', batterypopuptype:editingItem.value.batterypopuptype||'',
+        cpu:editingItem.value.cpu||'', specs:editingItem.value.specs||'',
+        imei:(editingItem.value.imei||'').trim(), buyer:(editingItem.value.buyer||'').trim(), indate:editingItem.value.indate||todayStr,
+        cost:Number(editingItem.value.cost)||0, peerprice:Number(editingItem.value.peerprice)||0, price:Number(editingItem.value.price)||0, remark:(editingItem.value.remark||'').trim()
+      }).eq('id',editingItem.value.id);
+      if(error) alert('保存失败: '+error.message); else { alert('✅ 修改已保存！'); editingItem.value=null; await fetchCloudData(); }
+    };
+
+    // 抵押管理
+    const newPawn = ref({ customer:'', phone:'', model:'', imei:'', principal:'', interest:'', interest_cycle:'weekly', max_renewals:0, renewal_count:0, total_interest_paid:0, pawndate:todayStr, duedate:nextWeekStr, remark:'', handler:currentUser.value });
+    const pawnStatusFilter = ref('all'), pawnCycleFilter = ref('all'), pawnSearchQuery = ref('');
+    const addDaysToDateStr = (b,d)=>{ const dt=b?new Date(b):new Date(); dt.setDate(dt.getDate()+d); return dt.toISOString().slice(0,10); };
+    const autoCalcPawnDueDate = ()=>{ newPawn.value.duedate = addDaysToDateStr(newPawn.value.pawndate, newPawn.value.interest_cycle==='monthly'?30:7); };
+    const getPawnCycleLabel = (c)=>c==='weekly'?'📅 按周(7天)':(c==='monthly'?'🗓️ 按月(30天)':'⏱️ 一次性');
+    const isRenewalMaxed = (p)=>(Number(p.max_renewals)||0)>0 && (Number(p.renewal_count)||0)>=Number(p.max_renewals);
+
+    const addMoreRenewals = async (p)=>{
+      const inputVal = prompt(`➕ 追加可续期次数 (输入正数如 2 表示加2次，输入 0 表示不限次数)：`,'1');
+      if(inputVal===null) return;
+      const num = Number(inputVal); if(isNaN(num)||num<0) return;
+      const newMax = num===0 ? 0 : Math.max(Number(p.max_renewals)||0, Number(p.renewal_count)||0)+num;
+      await supabaseClient.from('pawn_records').update({ max_renewals:newMax }).eq('id',p.id);
+      p.max_renewals=newMax; await fetchCloudData();
+    };
+
+    const filteredPawnList = computed(()=>{
+      const q = pawnSearchQuery.value.toLowerCase();
+      return pawnList.value.filter(p=>{
+        if(pawnStatusFilter.value!=='all' && p.status!==pawnStatusFilter.value) return false;
+        if(pawnCycleFilter.value!=='all' && (p.interest_cycle||'onetime')!==pawnCycleFilter.value) return false;
+        return (p.customer||'').toLowerCase().includes(q) || (p.model||'').toLowerCase().includes(q) || (p.imei||'').toLowerCase().includes(q) || (p.phone||'').toLowerCase().includes(q);
+      });
+    });
+    const activePawnList = computed(()=>pawnList.value.filter(p=>p.status==='active'));
+    const activePawnCount = computed(()=>activePawnList.value.length);
+    const activePawnPrincipal = computed(()=>activePawnList.value.reduce((s,p)=>s+Number(p.principal||0),0));
+    const activePawnExpectedInterest = computed(()=>activePawnList.value.reduce((s,p)=>s+Number(p.interest||0),0));
+
+    const addPawnRecord = async ()=>{
+      if(!newPawn.value.customer||!newPawn.value.model||newPawn.value.principal==='') return alert('请填写客户、型号与本金！');
+      await supabaseClient.from('pawn_records').insert([{ ...newPawn.value, principal:Number(newPawn.value.principal)||0, interest:Number(newPawn.value.interest)||0, max_renewals:Math.max(0,Number(newPawn.value.max_renewals)||0), renewal_count:0, total_interest_paid:0, status:'active', system_operator:currentUser.value }]);
+      alert('✅ 抵押登记成功！');
+      newPawn.value.customer=''; newPawn.value.phone=''; newPawn.value.model=''; newPawn.value.imei=''; newPawn.value.principal=''; newPawn.value.interest=''; newPawn.value.max_renewals=0; newPawn.value.remark='';
+      autoCalcPawnDueDate(); await fetchCloudData();
+    };
+
+    const renewPawnPeriod = async (p)=>{
+      if(isRenewalMaxed(p)) return;
+      const f = prompt(`🔄 实收续期利息 (฿)：`, p.interest||0); if(f===null) return;
+      const paid=Number(f)||0, nextDue=addDaysToDateStr((p.duedate&&p.duedate>todayStr)?p.duedate:(p.duedate||todayStr), p.interest_cycle==='monthly'?30:7), cnt=(Number(p.renewal_count)||0)+1;
+      await supabaseClient.from('pawn_records').update({ duedate:nextDue, renewal_count:cnt, total_interest_paid:(Number(p.total_interest_paid)||0)+paid }).eq('id',p.id);
+      if(paid>0) await supabaseClient.from('sales_history').insert([{ inventory_id:0, model:`[抵押续期第${cnt}次] ${p.model}`, imei:p.imei||'', customer:p.customer, seller:currentUser.value, system_operator:currentUser.value, actualprice:paid, accessoriescost:0, salequantity:1, profit:paid, date:todayStr }]);
+      alert(`✅ 续期成功！新到期日：${nextDue}`); await fetchCloudData();
+    };
+
+    const redeemPawnItem = async (p)=>{
+      const f = prompt(`💰 结清赎回末期利息 (฿)：`, p.interest||0); if(f===null) return;
+      const paid=Number(f)||0;
+      await supabaseClient.from('pawn_records').update({ status:'redeemed', total_interest_paid:(Number(p.total_interest_paid)||0)+paid }).eq('id',p.id);
+      await supabaseClient.from('sales_history').insert([{ inventory_id:0, model:`[抵押赎回结清] ${p.model}`, imei:p.imei||'', customer:p.customer, seller:currentUser.value, system_operator:currentUser.value, actualprice:Number(p.principal)+paid, accessoriescost:0, salequantity:1, profit:paid, date:todayStr }]);
+      alert('✅ 已结清赎回！'); await fetchCloudData();
+    };
+
+    const forfeitPawnToInventory = async (p)=>{
+      if(!confirm('确定绝当转入正式库存？')) return;
+      await supabaseClient.from('pawn_records').update({ status:'forfeited' }).eq('id',p.id);
+      await supabaseClient.from('inventory').insert([{ category:'phone', model:p.model, platform:/iphone/i.test(p.model)?'apple':'android', quantity:1, location:'', color:colorOptions.value[0]||'黑色', rom:'128G', region:'泰版', appearance:'完美无瑕疵', screencondition:'屏幕无划痕', batteryhealth:90, imei:p.imei||'绝当转入', buyer:p.handler||currentUser.value, system_operator:currentUser.value, indate:todayStr, cost:Number(p.principal)||0, peerprice:0, price:0, status:'in', remark:`绝当转入(${p.customer}) ${p.remark||''}`.trim() }]);
+      alert('📦 已转入正式库存！'); await fetchCloudData();
+    };
+    const deletePawnRecord = async (id)=>{ if(confirm('删除？')){ await supabaseClient.from('pawn_records').delete().eq('id',id); await fetchCloudData(); } };
+
+    // 三语报价单翻译引擎
+    const i18nDict = {
+      '黑色':{zh:'黑色',th:'สีดำ',en:'Black'}, '白色':{zh:'白色',th:'สีขาว',en:'White'}, '原色':{zh:'原色',th:'สีธรรมชาติ',en:'Natural'}, '粉色':{zh:'粉色',th:'สีชมพู',en:'Pink'},
+      '蓝色':{zh:'蓝色',th:'สีน้ำเงิน',en:'Blue'}, '金色':{zh:'金色',th:'สีทอง',en:'Gold'}, '绿色':{zh:'绿色',th:'สีเขียว',en:'Green'}, '橙色':{zh:'橙色',th:'สีส้ม',en:'Orange'},
+      '芭提雅':{zh:'芭提雅',th:'พัทยา',en:'Pattaya'}, '中国':{zh:'中国',th:'จีน',en:'China'},
+      '泰版':{zh:'泰版',th:'เครื่องไทย (TH)',en:'TH Ver'}, '国行':{zh:'国行',th:'เครื่องจีน (CH)',en:'CN Ver'}, '美版':{zh:'美版',th:'เครื่องอเมริกา (LL)',en:'US Ver'}, '日版':{zh:'日版',th:'เครื่องญี่ปุ่น (JP)',en:'JP Ver'},
+      '完美无瑕疵':{zh:'充新完美',th:'สภาพสวยนางฟ้า',en:'Mint'}, '外观完美':{zh:'外观完美',th:'สภาพสวย',en:'Mint'}, '小划痕/掉漆':{zh:'微瑕',th:'มีรอยเล็กน้อย',en:'Minor Scratches'}, '明显磕碰':{zh:'有磕碰',th:'มีรอยบุบ',en:'Dents'}
+    };
+    const trTerm = (v,l)=>(i18nDict[v]&&i18nDict[v][l])?i18nDict[v][l]:(v||'');
+    const formatSingleItemLine = (it,idx,l)=>{
+      const p=[`${idx+1}. ${it.model}`];
+      if(it.category==='phone'){
+        if(it.color) p.push(trTerm(it.color,l));
+        if(it.platform==='android' && it.ram) p.push(`${it.ram}+${it.rom}`); else if(it.rom) p.push(it.rom);
+        if(it.platform==='apple' && it.region) p.push(trTerm(it.region,l));
+        if(it.platform==='apple' && it.batteryhealth) p.push(l==='th'?`แบต ${it.batteryhealth}%`:`Bat ${it.batteryhealth}%`);
+        if(it.appearance) p.push(trTerm(it.appearance,l));
+      } else if(it.category==='computer'){
+        if(it.cpu) p.push(it.cpu); if(it.specs) p.push(it.specs); if(it.appearance) p.push(trTerm(it.appearance,l));
+      }
+      if(it.location) p.push(`📍${trTerm(it.location,l)}`);
+      if(it.remark) p.push(`(${it.remark})`);
+      if(Number(it.quantity)>1) p.push(`×${it.quantity}`);
+      const s=formatShortImei(it.imei); if(s) p.push(`#${s}`);
+      const pr=[];
+      if(it.peerprice) pr.push(`${l==='zh'?'同行':(l==='th'?'ส่ง ':'Peer ')}฿${it.peerprice}`);
+      if(exportShowRetail.value && it.price) pr.push(`${l==='zh'?'零售':(l==='th'?'ปลีก ':'Retail ')}฿${it.price}`);
+      if(pr.length) p.push(`💰 ${pr.join(' / ')}`);
+      return p.join(' | ');
+    };
+    const generatedExportText = computed(()=>{
+      const l=exportLang.value, c=exportCategory.value, lf=exportLocationFilter.value, s=exportNewSinceDate.value||todayStr;
+      const list=inventory.value.filter(i=>i.status==='in' && i.category===c && (lf==='all'||(i.location||'')===lf));
+      const n=list.filter(i=>(i.indate||'')>=s), r=list.filter(i=>(i.indate||'')<s);
+      const titles={
+        phone:{zh:'📱 手机现货同行报价单 (฿)', th:'📱 รายการสต็อกมือถือ (ราคาส่ง ฿)', en:'📱 Mobile Phone Stock List (THB)'},
+        computer:{zh:'💻 电脑现货同行报价单 (฿)', th:'💻 รายการสต็อกคอมพิวเตอร์ (ราคาส่ง ฿)', en:'💻 Computer Stock List (THB)'},
+        scrap:{zh:'♻️ 报废/拆件机库存清单 (฿)', th:'♻️ รายการเครื่องอะไหล่/ซาก (฿)', en:'♻️ Scrap / Parts List (THB)'}
+      };
+      const lines=[`${titles[c][l]}${lf!=='all'?` [${trTerm(lf,l)}]`:''} (${todayStr})`, '------------------------------'];
+      lines.push(l==='zh'?`【🆕 新增到货 (${n.length})】`:(l==='th'?`【🆕 สินค้าเข้าใหม่ (${n.length})】`:`【🆕 New Arrivals (${n.length})】`));
+      if(!n.length) lines.push('-'); else n.forEach((it,i)=>lines.push(formatSingleItemLine(it,i,l)));
+      lines.push('', l==='zh'?`【📦 现有在库 (${r.length})】`:(l==='th'?`【📦 สินค้าพร้อมส่ง (${r.length})】`:`【📦 In Stock (${r.length})】`));
+      if(!r.length) lines.push('-'); else r.forEach((it,i)=>lines.push(formatSingleItemLine(it,i,l)));
+      return lines.join('\n');
+    });
+    const copyExportText = async ()=>{ try{ await navigator.clipboard.writeText(generatedExportText.value); alert('✅ 报价单已复制！'); }catch(e){} };
+
+    // 智能快捷解析（支持 4 品类）
+    const smartInputText=ref(''), smartParseSummary=ref('');
+    const parseSmartInput = (show=false)=>{
+      let t=(smartInputText.value||'').trim(); if(!t){ smartParseSummary.value=''; if(show) alert('请输入内容！'); return; }
+      const rec=[], target = entryType.value==='phone'?newPhone.value:(entryType.value==='computer'?newComputer.value:(entryType.value==='accessory'?newAccessory.value:newScrap.value));
+      for(const loc of locationOptions.value){ if(loc && t.includes(loc)){ target.location=loc; rec.push(`位置:${loc}`); t=t.replace(loc,' '); break; } }
+      const im=t.match(/\b(\d{15})\b/); if(im && 'imei' in target){ target.imei=im[1]; rec.push(`串号:${im[1]}`); t=t.replace(im[0],' '); }
+      const qm=t.match(/(\d+)\s*(?:台|个|件|部)/); if(qm){ target.quantity=Number(qm[1]); rec.push(`数量:${qm[1]}`); t=t.replace(qm[0],' '); }
+      const cm=t.match(/(?:进货价|进价|成本价|成本|进)\s*[:：]?\s*(\d+(?:\.\d+)?)/); if(cm){ target.cost=Number(cm[1]); rec.push(`进:฿${cm[1]}`); t=t.replace(cm[0],' '); }
+      const pm=t.match(/(?:同行价|同行|批发价|批发|同|批)\s*[:：]?\s*(\d+(?:\.\d+)?)/); if(pm){ target.peerprice=Number(pm[1]); rec.push(`同行:฿${pm[1]}`); t=t.replace(pm[0],' '); }
+      const sm=t.match(/(?:零售价|售价|卖|售)\s*[:：]?\s*(\d+(?:\.\d+)?)/); if(sm){ target.price=Number(sm[1]); rec.push(`售:฿${sm[1]}`); t=t.replace(sm[0],' '); }
+
+      if(entryType.value==='phone'){
+        for(const r of ['泰版','国行','美版','欧版','日版','韩版','亚太版']){ if(t.includes(r)){ newPhone.value.region=r; rec.push(`版本:${r}`); t=t.replace(r,' '); break; } }
+        const bm=t.match(/(?:电池|效率)\s*[:：]?\s*(\d{2,3})\s*%?/)||t.match(/\b(\d{2,3})%/); if(bm){ newPhone.value.batteryhealth=Number(bm[1]); rec.push(`电池:${bm[1]}%`); t=t.replace(bm[0],' '); }
+        for(const rom of [...romOptions.value].sort((a,b)=>b.length-a.length)){ const m=t.match(new RegExp(`\\b${rom.replace('G','(?:gb|g)').replace('T','(?:tb|t)')}\\b`,'i')); if(m){ newPhone.value.rom=rom; rec.push(`内存:${rom}`); t=t.replace(m[0],' '); break; } }
+        for(const col of [...colorOptions.value].sort((a,b)=>b.length-a.length)){ if(t.includes(col)){ newPhone.value.color=col; rec.push(`颜色:${col}`); t=t.replace(col,' '); break; } }
+        for(const r of [{k:['完美无瑕疵','完美','充新'],v:'完美无瑕疵'},{k:['小划痕','掉漆','微瑕'],v:'小划痕/掉漆'},{k:['磕碰'],v:'明显磕碰'},{k:['弯曲'],v:'机身弯曲'}]){ const h=r.k.find(x=>t.includes(x)); if(h){ newPhone.value.appearance=r.v; rec.push(`外观:${r.v}`); t=t.replace(h,' '); break; } }
+        const ip=t.match(/(?:iphone|iphona|iphon|iphoe|ipone)\s*(\d{1,2}|x|xs|xr|se)\s*(pro\s*max|pro|plus|mini|max|s)?/i);
+        if(ip){ newPhone.value.platform='apple'; const suf=(ip[2]||'').trim().toLowerCase().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' '); newPhone.value.model=`iPhone ${ip[1].toUpperCase()}${suf?' '+suf:''}`; rec.unshift(`型号:${newPhone.value.model}`); t=t.replace(ip[0],' '); }
+      } else if(entryType.value==='computer'){
+        const cpum=t.match(/\b(i[3579]-\d{4,5}[a-zA-Z]*|r[579]-\d{4}[a-zA-Z]*|m[1234](?:\s*pro|\s*max)?)\b/i); if(cpum){ newComputer.value.cpu=cpum[1]; rec.push(`CPU:${cpum[1]}`); t=t.replace(cpum[0],' '); }
+        const spm=t.match(/\b(\d{1,2}\s*[gG]\s*[+\/]\s*\d{3,4}\s*[gG]|\d{1,2}\s*[gG]\s*[+\/]\s*[12]\s*[tT])\b/); if(spm){ newComputer.value.specs=spm[1].toUpperCase(); rec.push(`配置:${newComputer.value.specs}`); t=t.replace(spm[0],' '); }
+      }
+      const tokens=t.replace(/\s+/g,' ').trim().split(/\s+/).filter(Boolean);
+      if(tokens.length && !target.model){ target.model=tokens.shift(); rec.unshift(`型号:${target.model}`); }
+      if(tokens.length){ target.remark=tokens.join(' '); rec.push(`备注:${target.remark}`); }
+      smartParseSummary.value = rec.join(' ｜ ');
+    };
+
+    const saleForm = ref({ customer:'', seller:currentUser.value, actualprice:'', accessoriescost:0, salequantity:1, date:todayStr });
+    const showBatchModal = ref(false), batchForm = ref({ seller:currentUser.value, customer:'', date:todayStr });
+    const initUserForms = (u)=>{ newPhone.value.buyer=u; newComputer.value.buyer=u; newAccessory.value.buyer=u; newScrap.value.buyer=u; newPawn.value.handler=u; saleForm.value.seller=u; batchForm.value.seller=u; };
+
+    const fetchCloudData = async (showTip=false)=>{
+      try{
+        const sel = new Set(inventory.value.filter(i=>i.selected).map(i=>i.id));
+        const {data:inv} = await supabaseClient.from('inventory').select('*').order('id',{ascending:false});
+        if(inv) inventory.value = inv.map(i=>({ ...i, location:i.location||'', selected:sel.has(i.id), batchActualPrice:(Number(i.price)||Number(i.peerprice)||Number(i.cost)||0)*(Number(i.quantity)||1), quantity:i.quantity!==null?Number(i.quantity):1 }));
+        const {data:sal} = await supabaseClient.from('sales_history').select('*').order('id',{ascending:false});
+        if(sal) salesHistory.value = sal.map(s=>({ ...s, actualprice:s.actualprice??s.actualPrice??0 }));
+        const {data:pwn} = await supabaseClient.from('pawn_records').select('*').order('id',{ascending:false});
+        if(pwn) pawnList.value = pwn;
+        if(showTip) alert('已同步最新数据！');
+      }catch(e){}
+    };
+
+    let rt=null;
+    const setupRealtimeSync = ()=>{
+      if(rt) return;
+      rt = supabaseClient.channel('db-sync').on('postgres_changes',{event:'*',schema:'public',table:'inventory'},()=>fetchCloudData()).on('postgres_changes',{event:'*',schema:'public',table:'sales_history'},()=>fetchCloudData()).on('postgres_changes',{event:'*',schema:'public',table:'pawn_records'},()=>fetchCloudData()).subscribe();
+    };
+
+    onMounted(()=>{
+      setInterval(()=>{ const n=new Date(); currentTime.value=n.toLocaleDateString()+' '+n.toTimeString().slice(0,8); },1000);
+      setInterval(()=>{ if(isLoggedIn.value && !showBatchModal.value && !editingItem.value) fetchCloudData(false); }, 15000);
+      if(isLoggedIn.value){ initUserForms(currentUser.value); fetchCloudData(); fetchSystemUsers(); setupRealtimeSync(); }
+    });
+
+    const getCategoryName = (c)=>({phone:'手机',computer:'电脑',accessory:'配件',scrap:'报废机'})[c]||'商品';
+    const getDays = (d)=>d?Math.max(0,Math.floor((new Date()-new Date(d))/86400000)):0;
+
+    const getSaleInfo = (itemOrId)=>{
+      const isObj = typeof itemOrId==='object' && itemOrId!==null;
+      const id = isObj ? itemOrId.id : itemOrId;
+      const imei = isObj ? itemOrId.imei : '';
+      const rec = salesHistory.value.find(s=>(Number(s.inventory_id)>0 && Number(s.inventory_id)===Number(id)) || (hasValidImei(imei) && s.imei && s.imei.trim()===imei.trim()));
+      return rec ? { actualprice:rec.actualprice, profit:rec.profit, seller:rec.seller||rec.system_operator||'未填', system_operator:rec.system_operator||'系统', date:rec.date||'-' } : { actualprice:0, profit:0, seller:'未填', system_operator:'-', date:'-' };
+    };
+    const getSoldTurnoverDays = (item)=>{ const s=getSaleInfo(item); if(!item.indate||!s.date||s.date==='-') return '-'; return Math.max(0,Math.floor((new Date(s.date)-new Date(item.indate))/86400000)); };
+
+    const overdueCount = computed(()=>inventory.value.filter(i=>i.status==='in' && getDays(i.indate)>=warningDays.value).length);
+    const nearOverdueCount = computed(()=>inventory.value.filter(i=>i.status==='in' && (warningDays.value-getDays(i.indate))>0 && (warningDays.value-getDays(i.indate))<=5).length);
+    const avgTurnoverDays = computed(()=>{ const l=inventory.value.filter(i=>i.status==='in'); return l.length?Math.round(l.reduce((s,i)=>s+getDays(i.indate),0)/l.length):0; });
+
+    const selectedCount = computed(()=>inventory.value.filter(i=>i.status==='in' && i.selected).length);
+    const selectedInventoryItems = computed(()=>inventory.value.filter(i=>i.status==='in' && i.selected));
+
+    const phoneInventory = computed(()=>inventory.value.filter(i=>i.category==='phone'&&i.status==='in'));
+    const computerInventory = computed(()=>inventory.value.filter(i=>i.category==='computer'&&i.status==='in'));
+    const accessoryInventory = computed(()=>inventory.value.filter(i=>i.category==='accessory'&&i.status==='in'));
+    const scrapInventory = computed(()=>inventory.value.filter(i=>i.category==='scrap'&&i.status==='in'));
+
+    const phoneTotalQty = computed(()=>phoneInventory.value.reduce((s,i)=>s+Number(i.quantity||1),0));
+    const computerTotalQty = computed(()=>computerInventory.value.reduce((s,i)=>s+Number(i.quantity||1),0));
+    const accessoryTotalQty = computed(()=>accessoryInventory.value.reduce((s,i)=>s+Number(i.quantity||1),0));
+    const scrapTotalQty = computed(()=>scrapInventory.value.reduce((s,i)=>s+Number(i.quantity||1),0));
+    const totalInStockCount = computed(()=>phoneTotalQty.value+computerTotalQty.value+accessoryTotalQty.value+scrapTotalQty.value);
+
+    const phoneTotalCost = computed(()=>phoneInventory.value.reduce((s,i)=>s+Number(i.cost||0)*Number(i.quantity||1),0));
+    const computerTotalCost = computed(()=>computerInventory.value.reduce((s,i)=>s+Number(i.cost||0)*Number(i.quantity||1),0));
+    const accessoryTotalCost = computed(()=>accessoryInventory.value.reduce((s,i)=>s+Number(i.cost||0)*Number(i.quantity||1),0));
+    const scrapTotalCost = computed(()=>scrapInventory.value.reduce((s,i)=>s+Number(i.cost||0)*Number(i.quantity||1),0));
+    const totalInStockCost = computed(()=>phoneTotalCost.value+computerTotalCost.value+accessoryTotalCost.value+scrapTotalCost.value);
+
+    const costCards = computed(()=>[
+      { key:'phone', label:'📱 手机在库成本', cost:phoneTotalCost.value, qty:phoneTotalQty.value, unit:'台', border:'border-blue-500', text:'text-blue-600' },
+      { key:'computer', label:'💻 电脑在库成本', cost:computerTotalCost.value, qty:computerTotalQty.value, unit:'台', border:'border-purple-500', text:'text-purple-600' },
+      { key:'accessory', label:'🔌 配件在库成本', cost:accessoryTotalCost.value, qty:accessoryTotalQty.value, unit:'件', border:'border-green-500', text:'text-green-600' },
+      { key:'scrap', label:'♻️ 报废机在库成本', cost:scrapTotalCost.value, qty:scrapTotalQty.value, unit:'台', border:'border-amber-500', text:'text-amber-600' }
+    ]);
+
+    const currentDetailList = computed(()=>detailSubTab.value==='phone'?phoneInventory.value:(detailSubTab.value==='computer'?computerInventory.value:(detailSubTab.value==='accessory'?accessoryInventory.value:scrapInventory.value)));
+
+    // 总表管理精准财务核算
+    const monthlyInboundItems = computed(()=>{
+      return inventory.value.filter(i=>(i.indate||'').startsWith(selectedSummaryMonth.value)).map(item=>{
+        const soldQtySum = salesHistory.value.filter(s=>Number(s.inventory_id)>0 && Number(s.inventory_id)===Number(item.id)).reduce((a,b)=>a+Number(b.salequantity||1),0);
+        const originalQty = Math.max(1, (item.status==='in'?Number(item.quantity||0):0) + soldQtySum);
+        return { ...item, originalQty, originalCostTotal: Number(item.cost||0)*originalQty };
+      });
+    });
+
+    const monthlySoldOrders = computed(()=>{
+      return salesHistory.value.filter(o=>(o.date||'').startsWith(selectedSummaryMonth.value)).map(o=>{
+        const isPawn = Number(o.inventory_id)===0 || (o.model||'').startsWith('[抵押');
+        const derivedCost = isPawn ? 0 : Math.max(0, (Number(o.actualprice)||0)+(Number(o.accessoriescost)||0)-(Number(o.profit)||0));
+        return { ...o, isPawn, derivedCost };
+      });
+    });
+
+    const monthlySummaryStats = computed(()=>{
+      const inboundCost = monthlyInboundItems.value.reduce((s,i)=>s+i.originalCostTotal,0);
+      const inboundQty = monthlyInboundItems.value.reduce((s,i)=>s+i.originalQty,0);
+      const stillInStockCost = monthlyInboundItems.value.reduce((s,i)=>s+(i.status==='in'?Number(i.cost||0)*Number(i.quantity||1):0),0);
+      const stillInStockQty = monthlyInboundItems.value.reduce((s,i)=>s+(i.status==='in'?Number(i.quantity||1):0),0);
+
+      const productOrders = monthlySoldOrders.value.filter(o=>!o.isPawn);
+      const pawnOrders = monthlySoldOrders.value.filter(o=>o.isPawn);
+
+      const soldCost = productOrders.reduce((s,o)=>s+o.derivedCost,0);
+      const productRevenue = productOrders.reduce((s,o)=>s+Number(o.actualprice||0)+Number(o.accessoriescost||0),0);
+      const productOnlyProfit = productOrders.reduce((s,o)=>s+Number(o.profit||0),0);
+      const pawnProfit = pawnOrders.reduce((s,o)=>s+Number(o.profit||0),0);
+      const totalProfit = productOnlyProfit + pawnProfit;
+
+      return { inboundCost, inboundQty, stillInStockCost, stillInStockQty, soldCost, productRevenue, productOnlyProfit, pawnProfit, totalProfit, productSoldCount:productOrders.length };
+    });
+
+    const liveCalculatedProfit = computed(()=>!selectedItem.value?0:(Number(saleForm.value.actualprice)||0)+(Number(saleForm.value.accessoriescost)||0)-(Number(selectedItem.value.cost)||0)*(Number(saleForm.value.salequantity)||1));
+    const batchTotalSales = computed(()=>selectedInventoryItems.value.reduce((s,i)=>s+(Number(i.batchActualPrice)||0),0));
+    const batchTotalProfit = computed(()=>selectedInventoryItems.value.reduce((s,i)=>s+((Number(i.batchActualPrice)||0)-Number(i.cost||0)*Number(i.quantity||1)),0));
+
+    // 扫码
+    const isScanning=ref(false), scanMode=ref('inboundPhone'), videoDevices=ref([]), currentCameraIndex=ref(0);
+    let codeReader=null;
+    const onScanSuccess = (raw)=>{
+      const t=(raw||'').trim(); if(!t) return; stopScan();
+      if(scanMode.value==='outbound') matchAndGoToSell(t);
+      else if(scanMode.value==='inboundComputer') newComputer.value.imei=t;
+      else if(scanMode.value==='inboundScrap') newScrap.value.imei=t;
+      else if(scanMode.value==='inboundPawn') newPawn.value.imei=t;
+      else newPhone.value.imei=t;
+    };
+    const matchAndGoToSell = (code)=>{
+      const c=(code||'').trim().toLowerCase(); if(!c) return;
+      const m=inventory.value.find(i=>i.status==='in' && i.imei && i.imei.toLowerCase().includes(c));
+      if(m){ manualOutboundImei.value=''; goToSell(m); } else alert(`未找到串号: ${code}`);
+    };
+    const startDecodeWithDevice = (id)=>{ if(!codeReader) codeReader=new ZXing.BrowserBarcodeReader(); codeReader.reset(); codeReader.decodeFromVideoDevice(id,'scanner-video',(res)=>{ if(res) onScanSuccess(res.text); }); };
+    const startScan = async (m='inboundPhone')=>{
+      scanMode.value=m; isScanning.value=true; await nextTick();
+      try{ codeReader=new ZXing.BrowserBarcodeReader(); startDecodeWithDevice(undefined); codeReader.listVideoInputDevices().then(d=>{ videoDevices.value=d||[]; if(d?.length>1) currentCameraIndex.value=d.length-1; }).catch(()=>{}); }
+      catch(e){ alert('请点击【📸 拍照/选图识别】调用系统相机！'); }
+    };
+    const switchCamera = ()=>{ if(videoDevices.value.length>1){ currentCameraIndex.value=(currentCameraIndex.value+1)%videoDevices.value.length; startDecodeWithDevice(videoDevices.value[currentCameraIndex.value]?.deviceId); } };
+    const handleImageScan = async (e)=>{
+      const f=e.target.files?.[0]; if(!f) return; const u=URL.createObjectURL(f);
+      try{ const r=await new ZXing.BrowserBarcodeReader().decodeFromImageUrl(u); if(r?.text) onScanSuccess(r.text); }catch(err){ alert('未能识别出条码！'); }
+      URL.revokeObjectURL(u); e.target.value='';
+    };
+    const stopScan = ()=>{ if(codeReader){ try{codeReader.reset();}catch(e){} codeReader=null; } isScanning.value=false; };
+
+    const addItem = async ()=>{
+      let p={ status:'in', system_operator:currentUser.value };
+      if(entryType.value==='phone'){
+        if(!newPhone.value.model||!newPhone.value.imei||newPhone.value.cost==='') return alert('请完整填写型号、串号和成本！');
+        if(newPhone.value.platform==='apple') newPhone.value.model=normalizeAppleModelName(newPhone.value.model);
+        p={ ...p, ...newPhone.value, category:'phone', quantity:Math.max(1,Number(newPhone.value.quantity)||1) };
+      } else if(entryType.value==='computer'){
+        if(!newComputer.value.model||newComputer.value.cost==='') return alert('请填写电脑型号和成本！');
+        p={ ...p, ...newComputer.value, category:'computer', quantity:Math.max(1,Number(newComputer.value.quantity)||1) };
+      } else if(entryType.value==='accessory'){
+        if(!newAccessory.value.model||newAccessory.value.cost==='') return alert('请填写配件名称和成本！');
+        p={ ...p, ...newAccessory.value, category:'accessory', imei:'配件批次', quantity:Math.max(1,Number(newAccessory.value.quantity)||1) };
+      } else {
+        if(!newScrap.value.model||newScrap.value.cost==='') return alert('请填写报废机型号和成本！');
+        p={ ...p, ...newScrap.value, category:'scrap', imei:(newScrap.value.imei||'').trim()||'报废机批次', quantity:Math.max(1,Number(newScrap.value.quantity)||1) };
+      }
+      p.buyer=(p.buyer||currentUser.value).trim(); p.location=(p.location||'').trim(); p.remark=(p.remark||'').trim();
+      p.cost=Number(p.cost)||0; p.peerprice=Number(p.peerprice)||0; p.price=Number(p.price)||0;
+      const {error} = await supabaseClient.from('inventory').insert([p]);
+      if(error) alert('入库失败: '+error.message);
+      else {
+        alert(`✅ 入库成功！[${p.model}]`); await fetchCloudData(); smartInputText.value=''; smartParseSummary.value='';
+        if(entryType.value==='phone'){ newPhone.value.model=''; newPhone.value.imei=''; newPhone.value.quantity=1; newPhone.value.cost=''; newPhone.value.peerprice=''; newPhone.value.price=''; newPhone.value.remark=''; }
+        else if(entryType.value==='computer'){ newComputer.value.model=''; newComputer.value.cpu=''; newComputer.value.specs=''; newComputer.value.imei=''; newComputer.value.quantity=1; newComputer.value.cost=''; newComputer.value.peerprice=''; newComputer.value.price=''; newComputer.value.remark=''; }
+        else if(entryType.value==='accessory'){ newAccessory.value.model=''; newAccessory.value.cost=''; newAccessory.value.peerprice=''; newAccessory.value.price=''; newAccessory.value.remark=''; }
+        else { newScrap.value.model=''; newScrap.value.imei=''; newScrap.value.quantity=1; newScrap.value.cost=''; newScrap.value.peerprice=''; newScrap.value.price=''; newScrap.value.remark=''; }
+      }
+    };
+
+    const deleteItem = async (id)=>{ if(confirm('确定删除？')){ await supabaseClient.from('inventory').delete().eq('id',id); fetchCloudData(); } };
+    const goToSell = (item)=>{ selectedItem.value=item; saleForm.value={ customer:'', seller:currentUser.value, actualprice:item.price||item.peerprice||item.cost||'', accessoriescost:0, salequantity:1, date:todayStr }; currentTab.value='sales'; };
+    const confirmSale = async ()=>{
+      if(!selectedItem.value||!saleForm.value.seller.trim()||saleForm.value.actualprice==='') return alert('请填写出货人和成交价！');
+      const sq=Number(saleForm.value.salequantity)||1, cq=Number(selectedItem.value.quantity)||1;
+      if(sq>cq) return alert('超过库存余量！');
+      const profit=liveCalculatedProfit.value;
+      await supabaseClient.from('sales_history').insert([{ inventory_id:selectedItem.value.id, model:selectedItem.value.model, imei:selectedItem.value.imei||'', customer:saleForm.value.customer||'散客', seller:saleForm.value.seller.trim(), system_operator:currentUser.value, actualprice:Number(saleForm.value.actualprice), accessoriescost:Number(saleForm.value.accessoriescost)||0, salequantity:sq, profit, date:saleForm.value.date }]);
+      const rem=cq-sq;
+      await supabaseClient.from('inventory').update(rem>0?{quantity:rem}:{quantity:0,status:'sold'}).eq('id',selectedItem.value.id);
+      alert(`开单成功！出货人：${saleForm.value.seller.trim()} | 毛利：+฿${profit}`);
+      selectedItem.value=null; await fetchCloudData(); currentTab.value='inventory';
+    };
+
+    const openBatchModal = ()=>{ batchForm.value.seller=currentUser.value; showBatchModal.value=true; };
+    const confirmBatchSell = async ()=>{
+      if(!batchForm.value.seller.trim()) return alert('请填写出货人！');
+      for(const item of selectedInventoryItems.value){
+        const qty=Number(item.quantity||1), actualP=Number(item.batchActualPrice), profit=actualP-Number(item.cost)*qty;
+        await supabaseClient.from('sales_history').insert([{ inventory_id:item.id, model:item.model, imei:item.imei||'', customer:batchForm.value.customer||'散客', seller:batchForm.value.seller.trim(), system_operator:currentUser.value, actualprice:actualP, accessoriescost:0, salequantity:qty, profit, date:batchForm.value.date }]);
+        await supabaseClient.from('inventory').update({ status:'sold', quantity:0 }).eq('id',item.id);
+      }
+      showBatchModal.value=false; alert('批量出库成功！'); await fetchCloudData();
+    };
+
+    const filteredInventoryList = computed(()=>{
+      const q=searchQuery.value.toLowerCase();
+      return inventory.value.filter(item=>{
+        if(statusFilter.value==='warning'){ if(item.status!=='in' || (warningDays.value-getDays(item.indate))>5) return false; }
+        else if(statusFilter.value!=='all' && item.status!==statusFilter.value) return false;
+        if(categoryFilter.value!=='all' && item.category!==categoryFilter.value) return false;
+        if(locationFilter.value!=='all'){ if(locationFilter.value==='unset'){ if(item.location) return false; } else if((item.location||'')!==locationFilter.value) return false; }
+        const sellerStr = item.status==='sold' ? getSaleInfo(item).seller.toLowerCase() : '';
+        return (item.model||'').toLowerCase().includes(q) || (item.color||'').toLowerCase().includes(q) || (item.location||'').toLowerCase().includes(q) || (item.imei||'').toLowerCase().includes(q) || (item.buyer||'').toLowerCase().includes(q) || (item.remark||'').toLowerCase().includes(q) || sellerStr.includes(q);
+      });
+    });
+
+    const filteredInStockQty = computed(()=>filteredInventoryList.value.reduce((s,i)=>s+(i.status==='in'?Number(i.quantity||1):0),0));
+    const filteredInStockCost = computed(()=>filteredInventoryList.value.reduce((s,i)=>s+(i.status==='in'?Number(i.cost||0)*Number(i.quantity||1):0),0));
+
+    const groupedInventory = computed(()=>{
+      const g={}; filteredInventoryList.value.forEach(i=>{ const m=i.indate?i.indate.slice(0,7):'其他'; if(!g[m]) g[m]=[]; g[m].push(i); });
+      return Object.keys(g).sort().reverse().map(month=>({ month, items:g[month] }));
+    });
+
+    const totalSalesAmount = computed(()=>salesHistory.value.reduce((s,i)=>s+Number(i.actualprice||0)+Number(i.accessoriescost||0),0));
+    const totalProfit = computed(()=>salesHistory.value.reduce((s,i)=>s+Number(i.profit||0),0));
+    const selectedDayOrders = computed(()=>salesHistory.value.filter(o=>o.date===selectedStatDate.value));
+    const selectedDayCount = computed(()=>selectedDayOrders.value.length);
+    const selectedDaySales = computed(()=>selectedDayOrders.value.reduce((s,i)=>s+Number(i.actualprice||0)+Number(i.accessoriescost||0),0));
+    const selectedDayProfit = computed(()=>selectedDayOrders.value.reduce((s,i)=>s+Number(i.profit||0),0));
+
+    const groupedDailySales = computed(()=>{
+      const g={}; salesHistory.value.forEach(o=>{ const d=o.date||'未知'; if(!g[d]) g[d]=[]; g[d].push(o); });
+      return Object.keys(g).sort().reverse().map(day=>({ day, items:g[day], totalSales:g[day].reduce((s,i)=>s+Number(i.actualprice||0)+Number(i.accessoriescost||0),0), totalProfit:g[day].reduce((s,i)=>s+Number(i.profit||0),0) }));
+    });
+    const groupedSales = computed(()=>{
+      const g={}; salesHistory.value.forEach(o=>{ const m=o.date?o.date.slice(0,7):'其他'; if(!g[m]) g[m]=[]; g[m].push(o); });
+      return Object.keys(g).sort().reverse().map(month=>({ month, items:g[month], totalSales:g[month].reduce((s,i)=>s+Number(i.actualprice||0)+Number(i.accessoriescost||0),0), totalProfit:g[month].reduce((s,i)=>s+Number(i.profit||0),0) }));
+    });
+
+    return {
+      isLoggedIn, currentUser, authMode, loginForm, registerForm, handleLogin, handleRegister, handleLogout,
+      systemUserList, isCurrentAdmin, expandedLoginUser, toggleUserLoginHistory, toggleUserAdmin, deleteSystemUser,
+      clearAllSalesHistory, clearSingleSaleRecord, deleteSaleOrderById,
+      locationOptions, newLocationInput, addLocationTag, removeLocationTag, locationFilter,
+      colorOptions, newColorInput, addColorTag, removeColorTag,
+      romOptions, newRomInput, addRomTag, removeRomTag,
+      ramOptions, newRamInput, addRamTag, removeRamTag,
+      editingItem, updateItemLocation, openEditModal, saveEditedItem,
+      hasValidImei, formatShortImei,
+      exportCategory, exportLocationFilter, exportLang, exportNewSinceDate, exportShowRetail, generatedExportText, copyExportText,
+      pawnList, newPawn, pawnStatusFilter, pawnCycleFilter, pawnSearchQuery, autoCalcPawnDueDate, getPawnCycleLabel, isRenewalMaxed, addMoreRenewals, renewPawnPeriod,
+      activePawnCount, activePawnPrincipal, activePawnExpectedInterest, filteredPawnList, addPawnRecord, redeemPawnItem, forfeitPawnToInventory, deletePawnRecord,
+      currentTab, detailSubTab, statsViewMode, searchQuery, statusFilter, categoryFilter, entryType, currentTime, todayStr, currentMonthStr, warningDays,
+      selectedSummaryMonth, monthlyInboundItems, monthlySoldOrders, monthlySummaryStats,
+      inventory, salesHistory, fetchCloudData, getCategoryName, getDays, getSaleInfo, getSoldTurnoverDays,
+      overdueCount, nearOverdueCount, avgTurnoverDays, selectedCount,
+      phoneTotalQty, computerTotalQty, accessoryTotalQty, scrapTotalQty, totalInStockCount,
+      totalInStockCost, costCards, filteredInStockQty, filteredInStockCost, currentDetailList,
+      newPhone, onBatteryPopupChange, newComputer, newAccessory, newScrap,
+      isReadingUsb, readPhoneFromUsb,
+      smartInputText, smartParseSummary, parseSmartInput,
+      isScanning, scanMode, videoDevices, currentCameraIndex, startScan, switchCamera, handleImageScan, stopScan, manualOutboundImei, matchAndGoToSell, addItem, deleteItem,
+      groupedInventory, selectedItem, saleForm, liveCalculatedProfit, goToSell, confirmSale,
+      showBatchModal, batchForm, selectedInventoryItems, batchTotalSales, batchTotalProfit, openBatchModal, confirmBatchSell,
+      totalSalesAmount, totalProfit, selectedStatDate, selectedDayCount, selectedDaySales, selectedDayProfit, groupedDailySales, groupedSales
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
